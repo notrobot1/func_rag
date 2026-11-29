@@ -26,6 +26,14 @@ func main() {
 
 	ctx := context.Background()
 
+	// HF_TOKEN нужен только для загрузки Qwen3-Reranker (gated-модель).
+	// Без токена reranker пропускается — поиск работает только на векторах.
+	hfToken := os.Getenv("HF_TOKEN")
+	var dlOpts *goqwen.DownloadOptions
+	if hfToken != "" {
+		dlOpts = &goqwen.DownloadOptions{Token: hfToken}
+	}
+
 	// --- Загрузка моделей ---
 
 	fmt.Println("загрузка embedding-модели...")
@@ -39,16 +47,23 @@ func main() {
 	}
 	defer embedder.Close()
 
-	fmt.Println("загрузка reranker-модели...")
-	rPath, err := goqwen.Models.Download(ctx, goqwen.Qwen3Rerank_4B, goqwen.Q4KM, nil)
-	if err != nil {
-		log.Fatal(err)
+	var reranker *goqwen.Model
+	if hfToken != "" {
+		fmt.Println("загрузка reranker-модели...")
+		rPath, err := goqwen.Models.Download(ctx, goqwen.Qwen3Rerank_4B, goqwen.Q4KM, dlOpts)
+		if err != nil {
+			log.Printf("reranker недоступен (%v), продолжаем без него", err)
+		} else {
+			reranker, err = goqwen.Load(rPath, nil)
+			if err != nil {
+				log.Printf("reranker не загрузился (%v), продолжаем без него", err)
+			} else {
+				defer reranker.Close()
+			}
+		}
+	} else {
+		fmt.Println("HF_TOKEN не задан — reranker отключён (только векторный поиск)")
 	}
-	reranker, err := goqwen.Load(rPath, nil)
-	if err != nil {
-		log.Fatal(err)
-	}
-	defer reranker.Close()
 
 	// --- Открываем хранилище ---
 
