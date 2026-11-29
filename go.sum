@@ -1,0 +1,12 @@
+github.com/notrobot1/goqwen/goqwen v0.0.0-20261129203710-433ef2da647f h1:rAxpwzjZ4GwtywPayOaiER+nwVekZNEydh4t0QAkvrU=
+github.com/notrobot1/goqwen/goqwen v0.0.0-20261129203710-433ef2da647f/go.mod h1:XOcv15UJx9AGKOW4N0/xuiHu/94I/lMwZ6Nj5fvLGeQ=
+github.com/notrobot1/goqwen/goqwen v0.0.0-20261129211035-dc00d86e71e1 h1:qdABK9JUCwvwAvlAmIoR8GIVoGUxa9mIikuUVJjLDcs=
+github.com/notrobot1/goqwen/goqwen v0.0.0-20261129211035-dc00d86e71e1/go.mod h1:XOcv15UJx9AGKOW4N0/xuiHu/94I/lMwZ6Nj5fvLGeQ=
+github.com/notrobot1/goqwen/goqwen v0.0.0-20261129213745-5c5e2373c27e h1:mk1ylTIrhXuL0Wz4/KZtzEtTsvOgGqwPEF+ljEUC/UY=
+github.com/notrobot1/goqwen/goqwen v0.0.0-20261129213745-5c5e2373c27e/go.mod h1:XOcv15UJx9AGKOW4N0/xuiHu/94I/lMwZ6Nj5fvLGeQ=
+github.com/tamnd/vec v0.0.0-20260629151239-effd84671c1c h1:nSJoXr3Bgsixu7MzxmpaiRQqkqQpQajoeGVLlLuk9eU=
+github.com/tamnd/vec v0.0.0-20260629151239-effd84671c1c/go.mod h1:iXvKkCde18MONjCWJcj/oI6MgpieMHIn9Lnvj0N8tIo=
+golang.org/x/crypto v0.53.0 h1:QZ4Muo8THX6CizN2vPPd5fBGHyogrdK9fG4wLPFUsto=
+golang.org/x/crypto v0.53.0/go.mod h1:DNLU434OwVakk9PzuwV8w62mAJpRJL3vsgcfp4Qnsio=
+golang.org/x/sys v0.46.0 h1:noSf2Fq6F8DBgS+LysIkx7rIExoNHJsxOAtPp4rthXw=
+golang.org/x/sys v0.46.0/go.mod h1:4GL1E5IUh+htKOUEOaiffhrAeqysfVGipDYzABqnCmw=

@@ -1,0 +1,117 @@
+package main
+
+import (
+	"bufio"
+	"context"
+	"fmt"
+	"log"
+	"os"
+	"path/filepath"
+	"strings"
+
+	goqwen "github.com/notrobot1/goqwen/goqwen"
+	"github.com/notrobot1/raglib"
+)
+
+func main() {
+	if len(os.Args) < 2 {
+		fmt.Fprintln(os.Stderr, "использование: rag <каталог с .md файлами> [путь к БД]")
+		os.Exit(1)
+	}
+	docsDir := os.Args[1]
+	dbPath := "rag.vec"
+	if len(os.Args) >= 3 {
+		dbPath = os.Args[2]
+	}
+
+	ctx := context.Background()
+
+	// --- Загрузка моделей ---
+
+	fmt.Println("загрузка embedding-модели...")
+	embPath, err := goqwen.Models.Download(ctx, goqwen.Qwen3Embd_4B, goqwen.Q4KM, nil)
+	if err != nil {
+		log.Fatal(err)
+	}
+	embedder, err := goqwen.Load(embPath, nil)
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer embedder.Close()
+
+	fmt.Println("загрузка reranker-модели...")
+	rPath, err := goqwen.Models.Download(ctx, goqwen.Qwen3Rerank_4B, goqwen.Q4KM, nil)
+	if err != nil {
+		log.Fatal(err)
+	}
+	reranker, err := goqwen.Load(rPath, nil)
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer reranker.Close()
+
+	// --- Открываем хранилище ---
+
+	store, err := raglib.Open(ctx, dbPath, embedder, reranker, nil)
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer store.Close()
+
+	// --- Индексируем все .md файлы в каталоге ---
+
+	entries, err := os.ReadDir(docsDir)
+	if err != nil {
+		log.Fatalf("не могу прочитать каталог %q: %v", docsDir, err)
+	}
+
+	indexed := 0
+	for _, e := range entries {
+		if e.IsDir() || !strings.EqualFold(filepath.Ext(e.Name()), ".md") {
+			continue
+		}
+		path := filepath.Join(docsDir, e.Name())
+		fmt.Printf("  индексирование %s...\n", e.Name())
+		if err := store.IndexFile(ctx, path); err != nil {
+			log.Printf("  ошибка: %v", err)
+		} else {
+			indexed++
+		}
+	}
+	fmt.Printf("готово: %d файлов проиндексировано (повторные запуски пропустят неизменённые)\n\n", indexed)
+
+	// --- Интерактивный поиск ---
+
+	scanner := bufio.NewScanner(os.Stdin)
+	fmt.Println("введите запрос (пустая строка — выход):")
+	for {
+		fmt.Print("> ")
+		if !scanner.Scan() {
+			break
+		}
+		query := strings.TrimSpace(scanner.Text())
+		if query == "" {
+			break
+		}
+
+		results, err := store.Search(ctx, query, 3)
+		if err != nil {
+			fmt.Println("ошибка поиска:", err)
+			continue
+		}
+		if len(results) == 0 {
+			fmt.Println("ничего не найдено")
+			continue
+		}
+
+		fmt.Println()
+		for i, r := range results {
+			source := filepath.Base(r.Source)
+			section := r.Section
+			if section != "" {
+				section = " › " + section
+			}
+			fmt.Printf("─── %d. [%.4f] %s%s\n%s\n\n", i+1, r.Score, source, section, r.Text)
+		}
+	}
+}
