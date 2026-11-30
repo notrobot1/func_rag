@@ -48,22 +48,22 @@ func main() {
 	defer embedder.Close()
 
 	var reranker *goqwen.Model
-	if hfToken != "" {
-		fmt.Println("загрузка reranker-модели...")
-		rPath, err := goqwen.Models.Download(ctx, goqwen.Qwen3Rerank_4B, goqwen.Q4KM, dlOpts)
-		if err != nil {
-			log.Printf("reranker недоступен (%v), продолжаем без него", err)
-		} else {
-			reranker, err = goqwen.Load(rPath, nil)
-			if err != nil {
-				log.Printf("reranker не загрузился (%v), продолжаем без него", err)
-			} else {
-				defer reranker.Close()
-			}
-		}
+	//if hfToken != "" {
+	fmt.Println("загрузка reranker-модели...")
+	rPath, err := goqwen.Models.Download(ctx, goqwen.Qwen3Rerank_4B, goqwen.Q4KM, dlOpts)
+	if err != nil {
+		log.Printf("reranker недоступен (%v), продолжаем без него", err)
 	} else {
-		fmt.Println("HF_TOKEN не задан — reranker отключён (только векторный поиск)")
+		reranker, err = goqwen.Load(rPath, nil)
+		if err != nil {
+			log.Printf("reranker не загрузился (%v), продолжаем без него", err)
+		} else {
+			defer reranker.Close()
+		}
 	}
+	// } else {
+	// 	fmt.Println("HF_TOKEN не задан — reranker отключён (только векторный поиск)")
+	// }
 
 	// --- Открываем хранилище ---
 
@@ -73,25 +73,28 @@ func main() {
 	}
 	defer store.Close()
 
-	// --- Индексируем все .md файлы в каталоге ---
-
-	entries, err := os.ReadDir(docsDir)
-	if err != nil {
-		log.Fatalf("не могу прочитать каталог %q: %v", docsDir, err)
-	}
+	// --- Индексируем все .md файлы в каталоге (рекурсивно) ---
 
 	indexed := 0
-	for _, e := range entries {
-		if e.IsDir() || !strings.EqualFold(filepath.Ext(e.Name()), ".md") {
-			continue
+	err = filepath.WalkDir(docsDir, func(path string, d os.DirEntry, werr error) error {
+		if werr != nil {
+			log.Printf("  пропуск %s: %v", path, werr)
+			return nil
 		}
-		path := filepath.Join(docsDir, e.Name())
-		fmt.Printf("  индексирование %s...\n", e.Name())
+		if d.IsDir() || !strings.EqualFold(filepath.Ext(d.Name()), ".md") {
+			return nil
+		}
+		rel, _ := filepath.Rel(docsDir, path)
+		fmt.Printf("  индексирование %s...\n", rel)
 		if err := store.IndexFile(ctx, path); err != nil {
 			log.Printf("  ошибка: %v", err)
 		} else {
 			indexed++
 		}
+		return nil
+	})
+	if err != nil {
+		log.Fatalf("ошибка обхода каталога %q: %v", docsDir, err)
 	}
 	fmt.Printf("готово: %d файлов проиндексировано (повторные запуски пропустят неизменённые)\n\n", indexed)
 
